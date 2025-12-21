@@ -3,17 +3,24 @@ require "json"
 require "uri"
 
 class GoogleCustomSearchService
-  API_KEY = "AIzaSyAkzPXo8P763ayj2ehXSh-Dkx7b7IvZobw".freeze
-  SEARCH_ENGINE_ID = "17ba501fdf95c4292".freeze
+  # Fetch from encrypted credentials
+  API_KEY = Rails.application.credentials.dig(:google, :search, :api_key).freeze
+  SEARCH_ENGINE_ID = Rails.application.credentials.dig(:google, :search, :search_engine_id).freeze
   BASE_URL = "https://www.googleapis.com/customsearch/v1".freeze
 
   def self.search(query)
+    # Fail gracefully if keys are missing
+    if API_KEY.blank? || SEARCH_ENGINE_ID.blank?
+      Rails.logger.error "Google Custom Search credentials missing."
+      return nil
+    end
+
     uri = URI(BASE_URL)
     params = {
       key: API_KEY,
       cx: SEARCH_ENGINE_ID,
       q: query,
-      num: 10 # Request 10 results
+      num: 10
     }
     uri.query = URI.encode_www_form(params)
 
@@ -21,9 +28,6 @@ class GoogleCustomSearchService
 
     if response.is_a?(Net::HTTPSuccess)
       body = JSON.parse(response.body)
-      # Transform the response to match the format expected by RagSearchService
-      # The RagSearchService expects a hash with a "results" key, which contains an array of hashes,
-      # with each hash having at least a "url" key.
       items = body["items"] || []
       transformed_results = items.map do |item|
         {
@@ -32,7 +36,7 @@ class GoogleCustomSearchService
           "snippet" => item["snippet"]
         }
       end
-      return { "results" => transformed_results }
+      { "results" => transformed_results }
     else
       Rails.logger.error "Google Custom Search failed: #{response.code} #{response.body}"
       nil
@@ -42,10 +46,8 @@ class GoogleCustomSearchService
     nil
   end
 
-  # This class does not handle page fetching directly, as RagSearchService uses a shared browser instance.
-  # We can rely on the search provider interface defined in RagSearchService to handle this.
-  # For this service, we will just pass this responsibility to the generic WebSearchService fetcher logic.
   def self.fetch_page_content(url, browser:)
     WebSearchService.fetch_page_content(url, browser: browser)
   end
 end
+

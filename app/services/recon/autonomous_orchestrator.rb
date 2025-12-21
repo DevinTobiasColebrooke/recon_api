@@ -7,12 +7,12 @@ module Recon
       @goal = goal
       @llm = LocalLlmClient.new
       @logs = []
-
-      # Load available tools
+      
+      # Load available tools using global scope ::Tools
       @tools = [
-        Tools::GoogleSearchTool,
-        Tools::SearxngSearchTool,
-        Tools::VisitPageTool
+        ::Tools::GoogleSearchTool,
+        ::Tools::SearxngSearchTool,
+        ::Tools::VisitPageTool
       ]
       @tool_definitions = @tools.map(&:definition)
     end
@@ -33,12 +33,12 @@ module Recon
 
       MAX_TURNS.times do |turn|
         log "Turn #{turn + 1}: Thinking..."
-
+        
         response = @llm.chat_with_tools(messages: messages, tools: @tool_definitions)
 
         if response[:tool_calls]
           log "Agent decided to call tools: #{response[:tool_calls].map { |t| t.dig('function', 'name') }.join(', ')}"
-
+          
           # Add the assistant's "intent" to call a tool to history
           messages << { role: "assistant", content: nil, tool_calls: response[:tool_calls] }
 
@@ -62,7 +62,7 @@ module Recon
           # Final Answer
           final_answer = response[:content]
           log "Research Complete. Final Answer generated."
-
+          
           persist_log(final_answer)
           return { status: "success", report: final_answer, logs: @logs }
         end
@@ -92,7 +92,7 @@ module Recon
     def system_prompt
       <<~PROMPT
         You are a Deep Research Agent. Your goal is to gather accurate, comprehensive information to answer the user's request.
-
+        
         You have access to the following tools:
         1. google_search: Best for official entities, news, and finding specific websites.
         2. searxng_search: Best for broad queries, alternative sources, or when Google fails.
@@ -103,7 +103,7 @@ module Recon
         2. Search for information.
         3. Visit relevant pages to verify details.
         4. Synthesize a final report.
-
+        
         When you have the final answer, respond with the text of the report directly (no tool calls).
       PROMPT
     end
@@ -114,11 +114,9 @@ module Recon
     end
 
     def persist_log(result)
-      # Storing the query in 'organization_name' for now (renamed via migration ideally)
-      # to maintain DB compatibility without immediate migration execution in this step.
       ReconnaissanceLog.create(
-        organization_name: @goal.truncate(250),
-        result_email: result.truncate(250), # Re-using column for short summary or leave nil
+        query: @goal.truncate(250), 
+        report: result,
         logs: @logs,
         method: "deep_research_v2"
       )

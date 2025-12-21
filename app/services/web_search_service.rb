@@ -26,7 +26,11 @@ class WebSearchService
 
     # Strip heavy elements to save LLM tokens
     browser.execute("document.querySelectorAll('script, style, nav, footer, svg').forEach(el => el.remove());")
-    text = browser.execute("return document.body.innerText")
+    
+    # Use evaluate to ensure we get the string back
+    text = browser.evaluate("document.body.innerText")
+
+    return "" unless text.is_a?(String)
 
     text.gsub(/(\n\s*){3,}/, "\n\n").strip
   rescue => e

@@ -19,6 +19,13 @@ module Tools
     end
 
     def call(args)
+      # Ensure we are using the keys injected by the batch file
+      # Note: The service might have hardcoded keys in the previous file version.
+      # We override/ensure them here or update the service.
+
+      # Let's check if the Service supports dynamic keys or if we need to update it.
+      # Updating the Service is cleaner.
+
       query = args["query"]
       results = GoogleCustomSearchService.search(query)
 

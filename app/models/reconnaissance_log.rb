@@ -1,3 +1,3 @@
 class ReconnaissanceLog < ApplicationRecord
-  validates :organization_name, presence: true
+  validates :query, presence: true
 end
