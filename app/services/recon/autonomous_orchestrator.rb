@@ -3,11 +3,13 @@ module Recon
     # Max turns to prevent infinite loops and cost
     MAX_TURNS = 8
 
-    def initialize(goal)
+    # Changed: Accept 'history' keyword argument
+    def initialize(goal, history: [])
       @goal = goal
+      @history = history
       @llm = LocalLlmClient.new
       @logs = []
-      
+
       # Load available tools using global scope ::Tools
       @tools = [
         ::Tools::GoogleSearchTool,
@@ -20,25 +22,31 @@ module Recon
     def call
       log "Starting deep research for goal: #{@goal}"
 
-      messages = [
-        {
-          role: "system",
-          content: system_prompt
-        },
-        {
-          role: "user",
-          content: "Please perform deep research on: #{@goal}"
-        }
-      ]
+      # 1. Start with System Prompt
+      messages = [ { role: "system", content: system_prompt } ]
+
+      # 2. Inject Chat History (if any)
+      # We map string keys to symbols or keep as is, ensuring format is correct for the LLM client
+      if @history.present?
+        messages += @history.map do |msg|
+          {
+            role: msg["role"] || msg[:role],
+            content: msg["content"] || msg[:content]
+          }
+        end
+      end
+
+      # 3. Add Current Request
+      messages << { role: "user", content: "Current Task: #{@goal}" }
 
       MAX_TURNS.times do |turn|
         log "Turn #{turn + 1}: Thinking..."
-        
+
         response = @llm.chat_with_tools(messages: messages, tools: @tool_definitions)
 
         if response[:tool_calls]
           log "Agent decided to call tools: #{response[:tool_calls].map { |t| t.dig('function', 'name') }.join(', ')}"
-          
+
           # Add the assistant's "intent" to call a tool to history
           messages << { role: "assistant", content: nil, tool_calls: response[:tool_calls] }
 
@@ -62,7 +70,7 @@ module Recon
           # Final Answer
           final_answer = response[:content]
           log "Research Complete. Final Answer generated."
-          
+
           persist_log(final_answer)
           return { status: "success", report: final_answer, logs: @logs }
         end
@@ -92,7 +100,7 @@ module Recon
     def system_prompt
       <<~PROMPT
         You are a Deep Research Agent. Your goal is to gather accurate, comprehensive information to answer the user's request.
-        
+
         You have access to the following tools:
         1. google_search: Best for official entities, news, and finding specific websites.
         2. searxng_search: Best for broad queries, alternative sources, or when Google fails.
@@ -103,7 +111,7 @@ module Recon
         2. Search for information.
         3. Visit relevant pages to verify details.
         4. Synthesize a final report.
-        
+
         When you have the final answer, respond with the text of the report directly (no tool calls).
       PROMPT
     end
@@ -115,7 +123,7 @@ module Recon
 
     def persist_log(result)
       ReconnaissanceLog.create(
-        query: @goal.truncate(250), 
+        query: @goal.truncate(250),
         report: result,
         logs: @logs,
         method: "deep_research_v2"

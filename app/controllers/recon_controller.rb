@@ -1,6 +1,5 @@
 class ReconController < ApplicationController
   def create
-    # Allow 'query' or fall back to 'organization_name' for backward compatibility
     goal = params[:query] || params[:organization_name]
 
     if goal.blank?
@@ -12,7 +11,11 @@ class ReconController < ApplicationController
     goal += " located in #{params[:location]}" if params[:location].present?
     goal += " domain: #{params[:domain]}" if params[:domain].present?
 
-    orchestrator = Recon::AutonomousOrchestrator.new(goal)
+    # Accept history from the UI app (Array of { role: "...", content: "..." })
+    history = params[:history] || []
+
+    # Initialize Orchestrator with history
+    orchestrator = Recon::AutonomousOrchestrator.new(goal, history: history)
     result = orchestrator.call
 
     status = result[:status] == "success" ? :ok : :unprocessable_entity
