@@ -273,22 +273,3 @@ Basic monitoring for the Custom Search JSON API is available through Cloud Platf
 With Google Cloud Operations you can create custom dashboards, set up alerts, and access metrics data programmatically. To access Custom Search JSON API usage data in Google Cloud Operations, select "Resource type: Consumed API" and filter on "service = 'customsearch.googleapis.com'" in the Query Builder.
 
 See Monitoring Your API Usage for a discussion of the different monitoring and alerting capabilities provided by the API Dashboard and the Google Cloud Operations suite.
-
-Our info:
-custom search key
-AIzaSyAkzPXo8P763ayj2ehXSh-Dkx7b7IvZobw
-
-OVERVIEW
-Basic
-Search engine name
-Email Finder
-edit
-Description
-Add description
-Code
-Get code
-Search engine ID
-17ba501fdf95c4292
-Public URL
-https://cse.google.com/cse?cx=17ba
-501fdf95c4292

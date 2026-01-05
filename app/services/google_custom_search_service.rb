@@ -50,4 +50,3 @@ class GoogleCustomSearchService
     WebSearchService.fetch_page_content(url, browser: browser)
   end
 end
-
